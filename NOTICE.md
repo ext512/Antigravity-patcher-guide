@@ -3,6 +3,7 @@
 This guide is based on observations of a local Antigravity installation and the public repository:
 
 - Upstream: <https://github.com/confeden/Antigravity>
+- Upstream author: `confeden` (GitHub: [@confeden](https://github.com/confeden))
 - Commit studied: `836fe24cf1e78147229b6b28d6eff44d354ae806` (2.35.0, 2026-11-24)
 - Local versions: Antigravity Desktop `2.33.0`, `language_server` of `224658120` bytes.
 

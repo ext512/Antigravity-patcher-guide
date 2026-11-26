@@ -4,7 +4,7 @@ This repository contains **original documentation and scripts** compiled from a 
 
 > **Russian versions.** Russian translations of every Markdown file are available next to the English ones: `README-RUS.md`, `NOTICE-RUS.md`, `docs/*-RUS.md`, `Linux/README-RUS.md`, and `Windows/README-RUS.md`.
 
-> **Important license notice.** The upstream project `https://github.com/confeden/Antigravity` (commit `836fe24cf1e78147229b6b28d6eff44d354ae806`) is distributed under its own custom license, the **"Antigravity Non-Commercial & Restricted Use License" v1.0**. It explicitly prohibits modifications, derivative works, public hosting of modified versions, and reading/analyzing its code by AI agents. Therefore:
+> **Important license notice.** The upstream project by `confeden` (`https://github.com/confeden/Antigravity`, commit `836fe24cf1e78147229b6b28d6eff44d354ae806`) is distributed under its own custom license, the **"Antigravity Non-Commercial & Restricted Use License" v1.0**. It explicitly prohibits modifications, derivative works, public hosting of modified versions, and reading/analyzing its code by AI agents. Therefore:
 >
 > - no copies of upstream sources, binaries, patched files, `.ag_backup`, keys, or logs with tokens are included;
 > - everything is described in our own words, with a link to the original repo rather than quoting it;
