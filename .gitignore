@@ -1,0 +1,23 @@
+# Never commit real keys, tokens, logs or patched binaries
+*.ag_backup
+*.bak
+*.agtmp
+*.log
+.env
+env/
+secrets/
+settings.json
+gate.json
+forwarder.log
+
+# Build artifacts
+target/
+*.exe
+*.dll
+*.so
+ag_unlocker
+ag_proxy
+
+# OS junk
+.DS_Store
+Thumbs.db

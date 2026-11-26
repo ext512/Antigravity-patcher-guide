@@ -1,0 +1,27 @@
+{
+  "client_patch": true,
+  "auto_patch": true,
+  "dns": true,
+  "local_proxy": false,
+  "builtin_exits": true,
+  "group_proxy": true,
+  "debug_route": "",
+  "disabled_providers": [
+    "dns-ai.ru"
+  ],
+  "custom_dns": "37.230.192.51",
+  "rotate_providers": false,
+  "provider_order": [
+    "свой DNS",
+    "dns-ai.ru",
+    "geohide.ru",
+    "comss.one"
+  ],
+  "vpn_detect": true,
+  "verify_tls": true,
+  "own_proxy": "http://127.0.0.1:8888",
+  "own_proxy_enabled": true,
+  "manual_paths": [
+    "/usr/bin"
+  ]
+}

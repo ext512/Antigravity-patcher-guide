@@ -1,0 +1,16 @@
+# Optional systemd-user unit. The real session used `setsid nohup` because
+# the machine runs dinit; this file is provided for systemd users only.
+[Unit]
+Description=Antigravity Unlocker local DNS relay (--dns-forwarder)
+After=network.target
+
+[Service]
+Type=simple
+Environment=HOME=/home/main
+Environment=XDG_DATA_HOME=/home/main/.local/share
+ExecStart=/home/main/.local/share/agunlocker/ag_proxy --dns-forwarder
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
