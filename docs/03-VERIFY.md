@@ -1,8 +1,8 @@
-# 03 — Проверки и ожидаемые результаты
+# 03 — Verification and expected results
 
-Все команды можно прогнать сценарием `Linux/scripts/06-verify.sh`.
+All commands can be run with the `Linux/scripts/06-verify.sh` script.
 
-## 1. Бинарник пропатчен
+## 1. The binary is patched
 
 ```bash
 BIN=/opt/Antigravity/resources/bin/language_server
@@ -13,7 +13,7 @@ grep -aoc https_proxy "$BIN"
 grep -aoc AG_LS_PROXY "$BIN"
 ```
 
-Ожидаемо:
+Expected:
 
 ```text
 5842da19b8727d50be8da310684294941ef2234a1b4b6bf5fb3d4e33d7649085  .../language_server
@@ -23,9 +23,9 @@ grep -aoc AG_LS_PROXY "$BIN"
 1
 ```
 
-> Хэш специфичен для версии `2.33.0` и размера `224658120`. После обновления Antigravity он изменится, но логика счётчиков останется.
+> The hash is specific to version `2.33.0` and size `224658120`. It will change after an Antigravity update, but the counter logic remains.
 
-## 2. Процесс использует именно этот файл
+## 2. The process uses exactly this file
 
 ```bash
 PID=$(pgrep -f '/opt/Antigravity/resources/bin/language_server' | head -n1)
@@ -34,9 +34,9 @@ sha256sum /proc/$PID/exe
 tr '\0' '\n' < /proc/$PID/environ | grep -i proxy || echo 'no proxy vars'
 ```
 
-В DNS-режиме `no proxy vars` — правильно. В proxy-режиме должна быть строка `AG_LS_PROXY=http://127.0.0.1:53129`.
+In DNS mode, `no proxy vars` is correct. In proxy mode, there should be a line `AG_LS_PROXY=http://127.0.0.1:53129`.
 
-## 3. DNS подмена активна
+## 3. DNS substitution is active
 
 ```bash
 getent ahostsv4 daily-cloudcode-pa.googleapis.com aicode.googleapis.com
@@ -45,9 +45,9 @@ ss -lunp | grep 127.0.0.53
 ss -ltnp | grep 53129
 ```
 
-Ожидаемо: первые два домена → `193.233.112.88`, `nameserver 127.0.0.53` первый, UDP-слушатель `:53`, TCP-слушатель `:53129`.
+Expected: the first two domains → `193.233.112.88`, `nameserver 127.0.0.53` first, a UDP listener on `:53`, and a TCP listener on `:53129`.
 
-## 4. Региональной ошибки нет
+## 4. No regional error
 
 ```bash
 LOG=~/.config/Antigravity/logs/language_server.log
@@ -57,14 +57,14 @@ grep -c 'AICode FetchConfig failed' "$LOG"
 grep -n 'streamGenerateContent.*ResponseID' "$LOG" | tail -n 5
 ```
 
-После чистого рестарта: `0` и `0`, плюс строки с `ResponseID`.
+After a clean restart: `0` and `0`, plus lines with `ResponseID`.
 
-> старые строки с RU остаются в ротированном/старом логе; проверяйте именно свежий файл после рестарта.
+> Old lines with RU remain in the rotated/old log; check the fresh file after the restart.
 
-## 5. Что может остаться
+## 5. What may remain
 
 ```bash
 grep -n 'PERMISSION_DENIED.*remote agents' "$LOG"
 ```
 
-Это не региональная блокировка.
+This is not a regional block.

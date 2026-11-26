@@ -1,29 +1,29 @@
-# 10 — Windows: что известно из upstream (НЕ проверялось в этом сеансе)
+# 10 — Windows: what is known from upstream (NOT tested in this session)
 
-Весь рабочий сеанс был на Linux. Windows-часть ниже составлена по публичному README и исходникам upstream версии `836fe24`; относитесь к ней как к справочнику, а не к готовому рецепту.
+The entire working session was on Linux. The Windows part below is compiled from the public README and sources of upstream version `836fe24`; treat it as a reference, not a ready-made recipe.
 
-## Отличия от Linux
+## Differences from Linux
 
-| | Linux (наш случай) | Windows (по upstream) |
+| | Linux (our case) | Windows (per upstream) |
 |---|---|---|
-| Права | `sudo` для `/opt` | Run as administrator / UAC |
-| DNS-слой | Реализован вручную через `--dns-forwarder` | Встроен в приложение: NRPT-правила для трёх доменов |
-| Обход 400 | Локальный релей/прокси | Локальная служба `%ProgramData%\AGUnlocker`, `127.0.0.1:53129` |
-| Static hosts fallback | Мы пробовали и убрали | Есть `hosts_pin.rs`: блок между `# AG_UNLOCKER_HOSTS_BEGIN` / `END`, пишется только при активном VPN |
-| IPv4 приоритет | Не настраивали | Upstream включает при отсутствии глобального IPv6 |
-| Управление | dinit/systemd + wrapper | GUI/TUI + `setx AG_LS_PROXY` при ручном режиме |
+| Privileges | `sudo` for `/opt` | Run as administrator / UAC |
+| DNS layer | Implemented manually via `--dns-forwarder` | Built into the app: NRPT rules for three domains |
+| Working around 400 | Local relay/proxy | Local service `%ProgramData%\AGUnlocker`, `127.0.0.1:53129` |
+| Static hosts fallback | We tried it and removed it | There is `hosts_pin.rs`: a block between `# AG_UNLOCKER_HOSTS_BEGIN` / `END`, written only when a VPN is active |
+| IPv4 priority | Not configured | Upstream enables it when there is no global IPv6 |
+| Management | dinit/systemd + wrapper | GUI/TUI + `setx AG_LS_PROXY` in manual mode |
 
-## Рекомендованный путь на Windows
+## Recommended path on Windows
 
-1. Скачать официальный релиз Antigravity.
-2. Скачать последний `ag_unlocker.exe` из Releases upstream.
-3. Запустить **от имени администратора**, ввести ключ, нажать «Включить всё».
-4. Полностью закрыть и заново открыть Antigravity.
-5. Проверить карточку в интерфейсе: должна появиться зелёная «Работает. Модель ответила …».
+1. Download the official Antigravity release.
+2. Download the latest `ag_unlocker.exe` from the upstream Releases.
+3. Run **as administrator**, enter the key, click "Enable all".
+4. Close Antigravity completely and open it again.
+5. Check the card in the UI: a green "Works. The model responded …" should appear.
 
-Ручной режим из `.bat`-файлов этой папки — только если вы хотите повторить логику `--patch-root` без GUI.
+Manual mode from the `.bat` files in this folder is only for when you want to reproduce the `--patch-root` logic without the GUI.
 
-## Те же три домена
+## The same three domains
 
 ```
 cloudcode-pa.googleapis.com
@@ -31,8 +31,8 @@ daily-cloudcode-pa.googleapis.com
 aicode.googleapis.com
 ```
 
-Остальной DNS, включая вход в аккаунт, upstream не трогает.
+Upstream does not touch the rest of DNS, including account login.
 
-## Предупреждение
+## Warning
 
-Не копируйте `LICENSE`, `src/*`, `ag_unlocker.exe` из upstream в свой публичный репозиторий: лицензия проекта запрещает производные и публикацию модификаций. Гайд должен оставаться описанием, а не форком.
+Do not copy `LICENSE`, `src/*`, or `ag_unlocker.exe` from upstream into your public repository: the project's license prohibits derivative works and publication of modifications. The guide must remain a description, not a fork.

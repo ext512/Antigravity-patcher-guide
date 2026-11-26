@@ -1,16 +1,16 @@
-# 01 — Прокси-режим (запасной)
+# 01 — Proxy mode (fallback)
 
-Это **первый** рабочий вариант, который мы пробовали до DNS. Он подходит, если у вас есть живой upstream-прокси на `127.0.0.1:53129` и вы хотите, чтобы его видел только language server.
+This is the **first** working variant we tried before DNS. It suits you if you have a live upstream proxy at `127.0.0.1:53129` and want only the language server to see it.
 
-## Принцип
+## Principle
 
-- Патч меняет `https_proxy` → `AG_LS_PROXY` в пропатченном бинарнике.
-- Системные `HTTPS_PROXY`/`https_proxy` **не меняются**.
-- LS читает `AG_LS_PROXY` и ходит через локальный HTTP CONNECT proxy.
-- Адрес по умолчанию: `http://127.0.0.1:53129` (не `socks5h://`).
-- Через локальный прокси идут только три домена; остальное — напрямую.
+- The patch changes `https_proxy` → `AG_LS_PROXY` in the patched binary.
+- The system `HTTPS_PROXY`/`https_proxy` are **not changed**.
+- LS reads `AG_LS_PROXY` and goes through a local HTTP CONNECT proxy.
+- The default address is `http://127.0.0.1:53129` (not `socks5h://`).
+- Only three domains go through the local proxy; everything else goes direct.
 
-## Шаги
+## Steps
 
 ```bash
 # 1. Wrapper
@@ -22,36 +22,36 @@ exec /usr/bin/antigravity "$@"
 EOF
 chmod +x ~/.local/bin/antigravity-proxy
 
-# 2. desktop-файл
+# 2. desktop file
 sed -i 's|^Exec=.*|Exec=/home/main/.local/bin/antigravity-proxy %U|' \
   ~/.local/share/applications/antigravity.desktop
 
-# 3. user drop-in (полезно для systemd-сессий)
+# 3. user drop-in (useful for systemd sessions)
 mkdir -p ~/.config/environment.d
 printf '%s\n' 'AG_LS_PROXY=http://127.0.0.1:53129' \
   > ~/.config/environment.d/ag-unlocker.conf
 
-# 4. поднять локальный прокси
+# 4. start the local proxy
 # dinit:
 dinitctl start ag-unlocker-proxy
-# или systemd user:
+# or systemd user:
 systemctl --user enable --now ag-unlocker-proxy
 
-# 5. перезапустить Antigravity
+# 5. restart Antigravity
 Linux/scripts/05-restart-antigravity.sh
 ```
 
-## Почему в нашем сеансе этого оказалось мало
+## Why it was not enough in our session
 
-- `gate.json` показывал `usable:false` для builtin exits / own proxy / group proxy / VPN.
-- `forwarder.log` содержал `HTTP/1.1 400 Bad Request` от встроенных выходов.
-- `own_proxy=http://127.0.0.1:8888` цеплялся к неработающему sing-box `:1080`.
-- ls_getent возвращал настоящие Google IP для gate-доменов ⇒ сервер видел RU.
+- `gate.json` showed `usable:false` for built-in exits / own proxy / group proxy / VPN.
+- `forwarder.log` contained `HTTP/1.1 400 Bad Request` from the built-in exits.
+- `own_proxy=http://127.0.0.1:8888` was hooked to a non-working sing-box at `:1080`.
+- `ls_getent` returned real Google IPs for the gate domains ⇒ the server saw RU.
 
-Если ваш upstream-прокси рабочий, этого режима достаточно. Проверьте:
+If your upstream proxy works, this mode is enough. Check it with:
 
 ```bash
 curl -x http://127.0.0.1:53129 https://www.google.com/generate_204 -o /dev/null -w '%{http_code}\n'
 ```
 
-Ожидаемо `204` (или `404` для gate-хоста — это тоже нормальный признак живого TLS).
+Expected `204` (or `404` for the gate host — that is also a normal sign of live TLS).

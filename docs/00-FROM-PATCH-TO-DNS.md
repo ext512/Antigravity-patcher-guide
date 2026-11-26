@@ -1,104 +1,104 @@
-# 00 — От патча до DNS: полный хронологический разбор
+# 00 — From patch to DNS: a full chronological breakdown
 
-Это не «теоретическая инструкция», а конспект реального сеанса. Все значения, пути и выводы ниже — с локальной машины с Artix Linux и Antigravity 2.33.0. Где были секреты (ключ, CSRF, `host_bridge_token`, реальные IP провайдера) — оставлены заглушки.
-
----
-
-## 0. Кратко, что в итоге получилось
-
-1. Сначала **вернули стоковый** `language_server` из `.bak`.
-2. Собрали патчер из репо `confeden/Antigravity` и наложили патч.
-3. Убедились, что патч применён: хэш, счётчики `ineligible`/`inexigible`, `https_proxy`/`AG_LS_PROXY`.
-4. Перезапустили Antigravity и убедились, что он реально использует пропатченный бинарник.
-5. Сначала настроили **прокси-режим** через `AG_LS_PROXY=http://127.0.0.1:53129`, но встроенные выходы оказались битыми.
-6. Изучили DNS-слой репо и переключились на **DNS-режим**: локальный релей `127.0.0.53:53`, кастомный резолвер geohide `37.230.192.51`, подмена Only двух gate-доменов.
-7. После перезапуска `Detected location: RU` в свежем логе больше нет, а запросы к `daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent` возвращают `ResponseID`.
+This is not a "theoretical guide" but notes from a real session. All values, paths, and output below are from a local machine running Artix Linux with Antigravity 2.33.0. Where there were secrets (the key, CSRF, `host_bridge_token`, real provider IPs), placeholders were left in place.
 
 ---
 
-## 1. Исходное состояние и ограничения окружения
+## 0. What we ended up with, in short
 
-| Параметр | Значение |
+1. First we **restored the stock** `language_server` from `.bak`.
+2. Built the patcher from the `confeden/Antigravity` repo and applied the patch.
+3. Confirmed the patch had been applied: hash, `ineligible`/`inexigible` counters, `https_proxy`/`AG_LS_PROXY`.
+4. Restarted Antigravity and confirmed that it actually uses the patched binary.
+5. Initially set up **proxy mode** via `AG_LS_PROXY=http://127.0.0.1:53129`, but the built-in exits turned out to be broken.
+6. Studied the repo's DNS layer and switched to **DNS mode**: a local relay at `127.0.0.53:53`, the custom geohide resolver `37.230.192.51`, and substitution for only two gate domains.
+7. After the restart, `Detected location: RU` no longer appears in a fresh log, and requests to `daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent` return a `ResponseID`.
+
+---
+
+## 1. Initial state and environment constraints
+
+| Parameter | Value |
 |---|---|
-| ОС | Artix Linux (dinit, не systemd в качестве основного менеджера сессий) |
-| Antigravity | Desktop `2.33.0`, установлен в `/opt/Antigravity` (root:root) |
-| Целевой бинарник | `/opt/Antigravity/resources/bin/language_server`, `224658120` байт |
-| user | `main`, uid 1000; `sudo -n` работает без пароля |
-| Инструменты | `cargo`/`rustc` 1.100.0, `objdump`, `gdb`, `xxd`, `python3`, `curl`, `getent` |
+| OS | Artix Linux (dinit, not systemd as the main session manager) |
+| Antigravity | Desktop `2.33.0`, installed in `/opt/Antigravity` (root:root) |
+| Target binary | `/opt/Antigravity/resources/bin/language_server`, `224658120` bytes |
+| user | `main`, uid 1000; `sudo -n` works without a password |
+| Tools | `cargo`/`rustc` 1.100.0, `objdump`, `gdb`, `xxd`, `python3`, `curl`, `getent` |
 | Upstream repo | `https://github.com/confeden/Antigravity`, HEAD `836fe24` |
-| Лог LS | `/home/main/.config/Antigravity/logs/language_server.log` |
+| LS log | `/home/main/.config/Antigravity/logs/language_server.log` |
 
-Важно: каталог `/opt/Antigravity` принадлежит `root`, поэтому любая запись/переименование требует `sudo`.
+Important: the `/opt/Antigravity` directory is owned by `root`, so any write or rename requires `sudo`.
 
 ---
 
-## 2. Фаза A — восстановление стока и патч
+## 2. Phase A — restoring stock and patching
 
-### 2.1 Зачем вообще восстанавливали
+### 2.1 Why we restored it in the first place
 
-До этого бинарник уже был пропатчен в предыдущем прогоне, и рядом оставался `.bak`. Чтобы патчить «чисто» и сравнить хэши, сначала вернули сток:
+Before this, the binary had already been patched in an earlier run, and a `.bak` was left next to it. To patch "cleanly" and compare hashes, we first restored the stock binary:
 
 ```bash
 sudo -n mv /opt/Antigravity/resources/bin/language_server.bak \
           /opt/Antigravity/resources/bin/language_server
 ```
 
-Обычный `mv` без `sudo` не сработал бы из-за прав. После этого:
+A plain `mv` without `sudo` would have failed because of permissions. After that:
 
 ```bash
 ls -l /opt/Antigravity/resources/bin/language_server
 sha256sum /opt/Antigravity/resources/bin/language_server
 ```
 
-Стоковый хэш:
+Stock hash:
 
 ```text
 6bc1f046c4974fb4cfa52733ae7857115cd22af415e1bcfbff8bcadc38bdc97b
 ```
 
-Для сравнения: хэш уже пропатченного бинарника до восстановления был
+For comparison, the hash of the already patched binary before the restoration was
 
 ```text
 b50d10b203522f1387901112dc66c577909c6630ed9ea72959b4d88fa397422f
 ```
 
-### 2.2 Сборка патчера
+### 2.2 Building the patcher
 
 ```bash
 git clone https://github.com/confeden/Antigravity /tmp/confeden_agy
 cd /tmp/confeden_agy
 git rev-parse HEAD        # 836fe24cf1e78147229b6b28d6eff44d354ae806
-which cargo rustc         # /usr/bin/cargo /usr/bin/rustc, версия 1.100.0
+which cargo rustc         # /usr/bin/cargo /usr/bin/rustc, version 1.100.0
 cargo build --release
 ```
 
-Сборка заняла ~5 минут; во время загрузки крейтов были предупреждения `spurious network error … transfer too slow`, но они не критичны. На выходе:
+The build took ~5 minutes; while fetching crates there were `spurious network error … transfer too slow` warnings, but they are not critical. The result:
 
 ```text
 /tmp/confeden_agy/target/release/ag_unlocker
 ```
 
-При сборке в stderr были служебные сообщения вида:
+During the build, stderr contained service messages like:
 
 ```text
 release canary AGU-E5341-F797D-17437 (v2.35.0)
 private routes: relay=false exits=false group=false
 ```
 
-Это нормально: серверная часть маршрутов в открытом коде отсутствует.
+This is normal: the server side of the routes is not in the open code.
 
-### 2.3 Что именно делает патч (по исходникам, без копирования кода)
+### 2.3 What the patch actually does (based on the sources, without copying code)
 
-В бинарниках ищутся две пары равной длины:
+Two equal-length pairs are searched for in the binaries:
 
-| Было | Стало | Длина | Смысл |
+| Was | Became | Length | Meaning |
 |---|---|---|---|
-| `ineligible` | `inexigible` | 10 | снимает проверку «не подходит по региону» |
-| `https_proxy` | `AG_LS_PROXY` | 11 | переменная читается только пропатченным LS |
+| `ineligible` | `inexigible` | 10 | removes the "not eligible by region" check |
+| `https_proxy` | `AG_LS_PROXY` | 11 | the variable is read only by the patched LS |
 
-Замена побайтовая, по всему файлу, размер файла не меняется. Если `ineligible` уже нет, а `inexigible` есть — патчер считает файл уже пропатченным и не трогает. Вторая замена необязательна и не фатальна при отсутствии сигнатуры.
+The replacement is byte-for-byte across the whole file; the file size does not change. If `ineligible` is already gone and `inexigible` is present, the patcher considers the file already patched and leaves it alone. The second replacement is optional and not fatal if the signature is missing.
 
-Отдельно важно: в дизассембле по адресу `0x84eae9c` сравнение имени делает **не сплошная ASCII-строка**, а две immediate-инструкции:
+One detail matters: in the disassembly at address `0x84eae9c`, the name comparison is done **not by a contiguous ASCII string** but by two immediate instructions:
 
 ```text
 48 be 69 6e 65 6c 69 67 69 62   movabs rsi, 0x626967696c656e69   ; "ineligib"
@@ -107,24 +107,24 @@ cmp QWORD PTR [rbx], rsi
 cmp WORD  PTR [rbx+0x8], 0x656c                                ; "le"
 ```
 
-Поэтому текстовый `replace_all(b"ineligible", b"inexigible")` этот конкретный compare **не меняет** — и это ожидаемо. Патч меняет data-строки/дескрипторы; счётчик `inexigible` после патча равен 14, а не 15.
+Therefore a textual `replace_all(b"ineligible", b"inexigible")` **does not change** this particular compare — and that is expected. The patch changes data strings/descriptors; the `inexigible` count after patching is 14, not 15.
 
-### 2.4 Сам патч
+### 2.4 The patch itself
 
 ```bash
 sudo -n /tmp/confeden_agy/target/release/ag_unlocker --patch-root /opt/Antigravity
 ```
 
-Вывод дословно:
+Output verbatim:
 
 ```text
 OK	Antigravity Desktop
 PROXYVAR	1	0
 ```
 
-`PROXYVAR 1 0` означает: на хотя бы одной цели переменная выставлена, retryable I/O-ошибок нет.
+`PROXYVAR 1 0` means: the variable was set on at least one target, with no retryable I/O errors.
 
-### 2.5 Проверка после патча
+### 2.5 Verification after patching
 
 ```bash
 sha256sum /opt/Antigravity/resources/bin/language_server
@@ -135,7 +135,7 @@ grep -aoc AG_LS_PROXY /opt/Antigravity/resources/bin/language_server
 find /opt/Antigravity -name '*.agtmp' -o -name '*.bak'
 ```
 
-Результат:
+Result:
 
 ```text
 sha256  5842da19b8727d50be8da310684294941ef2234a1b4b6bf5fb3d4e33d7649085
@@ -145,15 +145,15 @@ https_proxy 0
 AG_LS_PROXY 1
 ```
 
-`.agtmp` / `.bak` не осталось.
+No `.agtmp` / `.bak` files remained.
 
 ---
 
-## 3. Фаза B — первый запуск и прокси-режим
+## 3. Phase B — first launch and proxy mode
 
-### 3.1 Убийство старых процессов
+### 3.1 Killing old processes
 
-Перед перезапуском выполнялся адресный kill по `/proc/*/cmdline`, чтобы не тронуть OpenCode иchrome crashpad handlers:
+Before restarting, we used an address-based kill over `/proc/*/cmdline` so as not to touch OpenCode or chrome crashpad handlers:
 
 ```bash
 python3 - <<'PY'
@@ -161,7 +161,7 @@ import os, signal
 
 BAD = ('/opt/Antigravity', 'language_server')
 
-# не убиваем собственных предков
+# do not kill our own ancestor processes
 ancestors, p = set(), os.getpid()
 while p > 1:
     ancestors.add(p)
@@ -191,11 +191,11 @@ print('targets=', len(killed), killed)
 PY
 ```
 
-В первый раз `targets=0` (ничего не висело), позже перед финальным рестартом — `targets=20 survivors=[]`.
+The first time `targets=0` (nothing was hanging); later, before the final restart, `targets=20 survivors=[]`.
 
-### 3.2 Запуск через wrapper с `AG_LS_PROXY`
+### 3.2 Launch via a wrapper with `AG_LS_PROXY`
 
-Создали `/home/main/.local/bin/antigravity-proxy`:
+We created `/home/main/.local/bin/antigravity-proxy`:
 
 ```sh
 #!/bin/sh
@@ -204,13 +204,13 @@ export AG_LS_PROXY
 exec /usr/bin/antigravity "$@"
 ```
 
-И заменили в `~/.local/share/applications/antigravity.desktop`:
+And replaced the line in `~/.local/share/applications/antigravity.desktop`:
 
 ```ini
 Exec=/home/main/.local/bin/antigravity-proxy %U
 ```
 
-Запуск:
+Launch:
 
 ```bash
 chmod +x /home/main/.local/bin/antigravity-proxy
@@ -218,75 +218,75 @@ setsid nohup /home/main/.local/bin/antigravity-proxy \
   > /tmp/opencode/antigravity-launch.log 2>&1 < /dev/null &
 ```
 
-Проверка показала:
+Verification showed:
 
 - LS `/proc/<pid>/exe` → `/opt/Antigravity/resources/bin/language_server`;
-- хэш совпадает с patched;
-- в окружении LS есть `AG_LS_PROXY=http://127.0.0.1:53129`;
-- но в логе оставались `Detected location: RU`.
+- the hash matches the patched one;
+- the LS environment contains `AG_LS_PROXY=http://127.0.0.1:53129`;
+- but `Detected location: RU` was still present in the log.
 
 ---
 
-## 4. Фаза C — что на самом деле умеет схема проекта
+## 4. Phase C — what the project's scheme actually supports
 
-Факты из репо (пересказ, не цитирование исходников):
+Facts from the repo (paraphrased, not quoted from the sources):
 
-| Вопрос | Ответ |
+| Question | Answer |
 |---|---|
-| Имя переменной | `AG_LS_PROXY` (вpatched-бинарнике вместо `https_proxy`) |
-| Формат URL | **HTTP CONNECT**, `http://127.0.0.1:53129`, **не** `socks5h://` |
-| Запасные порты | `43129`, `44129`, `45129`, `46129`, `47129`, `48129` |
-| Системный `HTTPS_PROXY` | Не трогается: браузер/git идут как раньше |
-| TLS | Не расшифровывается, сертификаты не ставятся |
-| Тоннелируются только | `cloudcode-pa.googleapis.com`, `daily-cloudcode-pa.googleapis.com`, `aicode.googleapis.com` |
-| Всё остальное | Идёт «сырым»-direct туннелем, включая другие `*.googleapis.com` и вход в аккаунт |
-| DNS на Linux | В upstream-порту **реализован только Windows**: NRPT + `:53` relay; Linux DNS-слоя нет |
-| Встроенные выходы / групповой прокси | Серверная часть закрыта; в open source только клиент |
+| Variable name | `AG_LS_PROXY` (in the patched binary, instead of `https_proxy`) |
+| URL format | **HTTP CONNECT**, `http://127.0.0.1:53129`, **not** `socks5h://` |
+| Backup ports | `43129`, `44129`, `45129`, `46129`, `47129`, `48129` |
+| System `HTTPS_PROXY` | Not touched: the browser/git go as before |
+| TLS | Not decrypted, no certificates installed |
+| Tunneled only | `cloudcode-pa.googleapis.com`, `daily-cloudcode-pa.googleapis.com`, `aicode.googleapis.com` |
+| Everything else | Goes through a "raw" direct tunnel, including other `*.googleapis.com` and account login |
+| DNS on Linux | Only Windows is implemented in the upstream port: NRPT + `:53` relay; there is no Linux DNS layer |
+| Built-in exits / group proxy | The server side is closed; only the client is in the open source |
 
-Отдельно в `endpoint.rs`: patched-литерал был `httpproxy.getEnvAny("HTTPS_PROXY", "https_proxy")`; endpoint, который реально работает — `https://daily-cloudcode-pa.googleapis.com`, CLI-переменная `CLOUD_CODE_URL`, IDE-настройка `jetski.cloudCodeUrl`. `cloudcode-pa` подставленным маршрутом не пользуется.
+Separately, in `endpoint.rs`: the patched literal was `httpproxy.getEnvAny("HTTPS_PROXY", "https_proxy")`; the endpoint that actually works is `https://daily-cloudcode-pa.googleapis.com`, the CLI variable `CLOUD_CODE_URL`, and the IDE setting `jetski.cloudCodeUrl`. `cloudcode-pa` does not use the substituted route.
 
 ---
 
-## 5. Фаза D — почему прокси-режим не спас полностью
+## 5. Phase D — why proxy mode did not fully help
 
-Состояние на момент проверки:
+State at the time of the check:
 
-- `ag_proxy` слушал `127.0.0.1:53129` как dinit-сервис `ag-unlocker-proxy` (`/home/main/.local/share/agunlocker/ag_proxy --proxy`).
-- `~/.local/share/agunlocker/settings.json`: `dns=true`, `local_proxy=true`, `builtin_exits=true`, `group_proxy=true`, `own_proxy=http://127.0.0.1:8888`, `own_proxy_enabled=true` (ключ и прочее здесь и в доке заменены).
-- `gate.json`: маршрут `напрямую`, `tunnel:false`, а `builtin_exits`, `own_proxy`, `group_proxy`, VPN — `usable:false`.
+- `ag_proxy` was listening on `127.0.0.1:53129` as the dinit service `ag-unlocker-proxy` (`/home/main/.local/share/agunlocker/ag_proxy --proxy`).
+- `~/.local/share/agunlocker/settings.json`: `dns=true`, `local_proxy=true`, `builtin_exits=true`, `group_proxy=true`, `own_proxy=http://127.0.0.1:8888`, `own_proxy_enabled=true` (the key and the rest are replaced here and in the docs).
+- `gate.json`: route `напрямую` (direct), `tunnel:false`, while `builtin_exits`, `own_proxy`, `group_proxy`, and VPN were `usable:false`.
 - `forwarder.log`: `встроенный выход #N не отвечает: прокси отказал: HTTP/1.1 400 Bad Request`, `напрямую … Network is unreachable`, `region-400 … (daily-cloudcode-pa.googleapis.com)`.
 
-Проверка собственного прокси `127.0.0.1:8888` показала, что это Python-фронт `gemini_egress.py`, который цепляется к sing-box `:1080`. Создали тестовый конфиг s sing-box, но оба vmess-нода отвечали `context deadline exceeded` в urltest. Прямой `curl` через `1080` сбрасывался, через `8888` давал TLS wrong version. Тестовый процесс и конфиг потом удалили.
+Checking our own proxy at `127.0.0.1:8888` showed that it was a Python frontend, `gemini_egress.py`, hooked to sing-box at `:1080`. We created a test sing-box config, but both vmess nodes answered `context deadline exceeded` in urltest. A direct `curl` through `1080` was reset, and through `8888` it gave a TLS wrong-version error. The test process and config were removed afterwards.
 
-**Вывод:** безопаснее не зависеть от `8888`/sing-box и встроенных выходов. Нужен DNS-уровень.
+**Conclusion:** it is safer not to depend on `8888`/sing-box and the built-in exits. A DNS level is needed.
 
 ---
 
-## 6. Фаза E — поиск рабочего DNS-ответа
+## 6. Phase E — finding a working DNS answer
 
 ### 6.1 dns-ai.ru (DoH)
 
-Запросы к `https://dns.dns-ai.ru/dns-query` с принудительным `--resolve dns.dns-ai.ru:443:194.87.196.13`:
+Requests to `https://dns.dns-ai.ru/dns-query` with a forced `--resolve dns.dns-ai.ru:443:194.87.196.13`:
 
-| Домен | Ответ |
+| Domain | Answer |
 |---|---|
-| `aicode.googleapis.com` | настоящие Google `172.217.x.x` |
+| `aicode.googleapis.com` | real Google `172.217.x.x` |
 | `daily-cloudcode-pa.googleapis.com` | `109.120.131.200`, `89.169.55.148`, TTL 120 |
 | `cloudcode-pa.googleapis.com` | `109.120.131.200`, `89.169.55.148`, TTL 120 |
 
-Но прямой TLS к `109.x` / `89.x` **таймаутился**. Значит, подмена есть, а рабочий бэкенд — нет.
+But direct TLS to `109.x` / `89.x` **timed out**. So there is substitution, but no working backend.
 
 ### 6.2 geohide (UDP)
 
-Запросы на `37.230.192.51:53`:
+Requests to `37.230.192.51:53`:
 
-| Домен | Ответ |
+| Domain | Answer |
 |---|---|
 | `aicode.googleapis.com` | `193.233.112.88`, `193.233.112.67`, `159.194.200.33`, `193.233.112.68`, TTL 60 |
-| `daily-cloudcode-pa.googleapis.com` | те же адреса |
-| `cloudcode-pa.googleapis.com` | настоящие Google `172.217.x.x` |
+| `daily-cloudcode-pa.googleapis.com` | the same addresses |
+| `cloudcode-pa.googleapis.com` | real Google `172.217.x.x` |
 
-Проверка TLS:
+TLS check:
 
 ```bash
 curl --resolve aicode.googleapis.com:443:193.233.112.88 \
@@ -295,33 +295,33 @@ curl --resolve daily-cloudcode-pa.googleapis.com:443:193.233.112.88 \
      https://daily-cloudcode-pa.googleapis.com/ -o /dev/null -w '%{http_code}\n'
 ```
 
-Оба дали `404` — то есть TLS/SNI с working-адресом проходит, сервис отвечает. Адрес `193.233.112.88` выбран как основной.
+Both returned `404` — that is, TLS/SNI with the working address passes and the service responds. `193.233.112.88` was chosen as the primary address.
 
-### 6.3 Почему сначала были `/etc/hosts`
+### 6.3 Why `/etc/hosts` came first
 
-Поскольку Linux-ветка upstream не ставит DNS-релей, быстрым проверочным шагом стали записи:
+Since the Linux branch of upstream does not install a DNS relay, entries in `/etc/hosts` became a quick check step:
 
 ```text
 193.233.112.88 aicode.googleapis.com
 193.233.112.88 daily-cloudcode-pa.googleapis.com
 ```
 
-Это действительно убрало RU-ошибку, но это **статический костыль**, а не «настроенный DNS». Поэтому позже он был удалён.
+This really did remove the RU error, but it is a **static workaround**, not "configured DNS". That is why it was removed later.
 
 ---
 
-## 7. Фаза F — финальный DNS-режим
+## 7. Phase F — the final DNS mode
 
-### 7.1 Бэкапы
+### 7.1 Backups
 
 ```bash
 sudo -n cp -a /etc/resolv.conf /tmp/opencode/resolv.conf.before-dns
 cp -a ~/.local/share/agunlocker/settings.json /tmp/opencode/ag-settings-with-dns.json
 ```
 
-### 7.2 Настройки `ag_proxy`
+### 7.2 `ag_proxy` settings
 
-В `~/.local/share/agunlocker/settings.json` выставлено:
+In `~/.local/share/agunlocker/settings.json` we set:
 
 ```json
 {
@@ -334,16 +334,16 @@ cp -a ~/.local/share/agunlocker/settings.json /tmp/opencode/ag-settings-with-dns
 }
 ```
 
-Логика:
+Logic:
 
-- `rotate_providers=false` + `provider_order` с «свой DNS» первым ⇒ опрашивается только кастомный geohide;
-- `dns-ai.ru` в `disabled_providers` ⇒ его мёртвые `109.x` не участвуют;
-- `local_proxy=false` ⇒ `loopback::active()` остаётся ложным, поэтому LS получает **реальные подставленные IP**, а не `127.65.71.x`;
-- остальные ключи (`license_key`, `own_proxy`, `builtin_exits` и т.д.) оставлены как были.
+- `rotate_providers=false` + `provider_order` with `свой DNS` ("own DNS") first ⇒ only the custom geohide resolver is queried;
+- `dns-ai.ru` in `disabled_providers` ⇒ its dead `109.x` addresses do not take part;
+- `local_proxy=false` ⇒ `loopback::active()` stays false, so LS receives **real substituted IPs**, not `127.65.71.x`;
+- the other keys (`license_key`, `own_proxy`, `builtin_exits`, etc.) were left as they were.
 
-### 7.3 Wrapper без прокси-переменных
+### 7.3 Wrapper without proxy variables
 
-`~/.local/bin/antigravity-proxy` переписан:
+`~/.local/bin/antigravity-proxy` was rewritten:
 
 ```sh
 #!/bin/sh
@@ -353,11 +353,11 @@ unset AG_LS_PROXY HTTPS_PROXY https_proxy
 exec /usr/bin/antigravity "$@"
 ```
 
-`Exec=` в `.desktop` остался на этот wrapper.
+`Exec=` in the `.desktop` file was left pointing to this wrapper.
 
-### 7.4 Полный relay вместо dinit-сервиса
+### 7.4 Full relay instead of the dinit service
 
-Обычный dinit-юнит поднимал только `--proxy`. Остановили его и запустили полный режим:
+The regular dinit unit started only `--proxy`. We stopped it and launched full mode:
 
 ```bash
 dinitctl stop ag-unlocker-proxy || true
@@ -366,19 +366,19 @@ sudo -n env HOME=/home/main XDG_DATA_HOME=/home/main/.local/share \
   > /tmp/opencode/ag-dns-forwarder.log 2>&1 < /dev/null &
 ```
 
-Слушает:
+Listening on:
 
 ```text
 UDP 127.0.0.53:53
 TCP 127.0.0.1:53129
-TCP 127.65.71.1/2/3:443   # bound, но неактивно при local_proxy=false
+TCP 127.65.71.1/2/3:443   # bound, but inactive when local_proxy=false
 ```
 
-В логе relay было сообщение, что `AG_LS_PROXY` снята, потому что локальный прокси выключен в настройках.
+The relay log had a message that `AG_LS_PROXY` was cleared because the local proxy is disabled in the settings.
 
-Скрытый флаг `--dns-forwarder` описан в `src/background.rs` и обрабатывается в `src/main.rs` до запуска UI; на Linux он тоже работает, хотя штатный Linux-инсталлер его не ставит.
+The hidden flag `--dns-forwarder` is described in `src/background.rs` and handled in `src/main.rs` before the UI starts; on Linux it works too, although the standard Linux installer does not install it.
 
-### 7.5 Системный DNS
+### 7.5 System DNS
 
 `/etc/resolv.conf`:
 
@@ -388,11 +388,11 @@ nameserver 1.1.1.1
 nameserver 8.8.8.8
 ```
 
-Старые записи в `/etc/hosts` удалены, чтобы DNS действительно использовался.
+The old entries in `/etc/hosts` were removed so that DNS is actually used.
 
-### 7.6 Перезапуск
+### 7.6 Restart
 
-Опять адресный kill (см. §3.1), затем:
+Address-based kill again (see §3.1), then:
 
 ```bash
 setsid nohup /home/main/.local/bin/antigravity-proxy \
@@ -401,7 +401,7 @@ setsid nohup /home/main/.local/bin/antigravity-proxy \
 
 ---
 
-## 8. Фаза G — что показала проверка
+## 8. Phase G — what verification showed
 
 ```bash
 getent ahostsv4 daily-cloudcode-pa.googleapis.com aicode.googleapis.com
@@ -412,17 +412,17 @@ getent ahostsv4 daily-cloudcode-pa.googleapis.com aicode.googleapis.com
 193.233.112.88 aicode.googleapis.com
 ```
 
-`cloudcode-pa.googleapis.com` остался на настоящих `172.217.x`, `www.google.com` на `142.251.x`.
+`cloudcode-pa.googleapis.com` remained on the real `172.217.x`, and `www.google.com` on `142.251.x`.
 
-Окружение LS:
+LS environment:
 
 ```bash
 tr '\0' '\n' < /proc/7500/environ | grep -i proxy || echo 'no proxy vars'
 ```
 
-`.env` прокси-переменных нет, exe — пропатченный хэш.
+No proxy variables in `.env`, and the exe is the patched hash.
 
-Свежий лог после рестарта:
+Fresh log after the restart:
 
 ```bash
 wc -l ~/.config/Antigravity/logs/language_server.log
@@ -431,9 +431,9 @@ grep -c 'AICode FetchConfig failed' ~/.config/Antigravity/logs/language_server.l
 grep -n 'streamGenerateContent.*ResponseID' ~/.config/Antigravity/logs/language_server.log
 ```
 
-На момент последней проверки: `176` строк, `0`, `0`, две успешные строки с `ResponseID`.
+At the time of the last check: `176` lines, `0`, `0`, and two successful lines with `ResponseID`.
 
-В логе relay были записи вида:
+The relay log had entries like:
 
 ```text
 substituted daily-cloudcode-pa.googleapis.com [свой DNS]
@@ -445,15 +445,15 @@ race www.google.com heard [свой DNS]
 
 ---
 
-## 9. Что осталось неидеальным
+## 9. What remained imperfect
 
-- `PERMISSION_DENIED (code 403): remote agents are not available for this account yet` — каталог remote-агентов аккаунта.rels Это **не** региональная ошибка и присутствовало ещё до DNS-настройки.
-- Встроенные выходы/group proxy в `gate.json` по-прежнему `usable:false`, `forwarder.log` всё ещё показывает `400 Bad Request` от них.
-- dns-ai.ru как резерв бесполезен, пока его подставленные IP не отвечают.
-- Статические `/etc/hosts` записи убраны сознательно: при смене IP geohide они протухнут, а DNS-релей обновляет ответы сам.
+- `PERMISSION_DENIED (code 403): remote agents are not available for this account yet` — the account's remote-agent directory. This is **not** a regional error and was present before the DNS setup.
+- Built-in exits / group proxy in `gate.json` are still `usable:false`, and `forwarder.log` still shows `400 Bad Request` from them.
+- dns-ai.ru is useless as a fallback while its substituted IPs do not respond.
+- Static `/etc/hosts` entries were deliberately removed: if geohide changes IPs they go stale, while the DNS relay updates its answers itself.
 
 ---
 
-## 10. Откат
+## 10. Revert
 
-Полный порядок — в [`04-REVERT.md`](04-REVERT.md). Коротко: восстановить бэкапы `resolv.conf` и `settings.json`, остановить `--dns-forwarder`, снова поднять `ag-unlocker-proxy`, вернуть wrapper/dekstop и при надобности `--unpatch-root`.
+The full order is in [`04-REVERT.md`](04-REVERT.md). Briefly: restore the `resolv.conf` and `settings.json` backups, stop `--dns-forwarder`, bring `ag-unlocker-proxy` back up, restore the wrapper/desktop file, and use `--unpatch-root` if needed.

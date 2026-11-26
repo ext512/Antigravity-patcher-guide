@@ -1,56 +1,58 @@
 # Antigravity Unlocker — guide: from binary patch to DNS layer
 
-Этот репозиторий — **оригинальная документация и сценарии**, составленные по реальному сеансу на Artix Linux с Antigravity 2.33.0 / patched `language_server`. Он **не содержит** бинарников, ключей, токенов, пропатченных файлов или кода upstream-проекта.
+This repository contains **original documentation and scripts** compiled from a real session on Artix Linux with Antigravity 2.33.0 / a patched `language_server`. It **does not contain** any binaries, keys, tokens, patched files, or upstream project code.
 
-> **Важно про лицензию.** Upstream-проект `https://github.com/confeden/Antigravity` (коммит `836fe24cf1e78147229b6b28d6eff44d354ae806`) распространяется под собственной кастомной лицензией **«Antigravity Non-Commercial & Restricted Use License» v1.0**. Она прямо запрещает модификации, производные работы, публичный хостинг модифицированных версий и чтение/анализ его кода AI-агентами. Поэтому здесь:
+> **Russian versions.** Russian translations of every Markdown file are available next to the English ones: `README-RUS.md`, `NOTICE-RUS.md`, `docs/*-RUS.md`, `Linux/README-RUS.md`, and `Windows/README-RUS.md`.
+
+> **Important license notice.** The upstream project `https://github.com/confeden/Antigravity` (commit `836fe24cf1e78147229b6b28d6eff44d354ae806`) is distributed under its own custom license, the **"Antigravity Non-Commercial & Restricted Use License" v1.0**. It explicitly prohibits modifications, derivative works, public hosting of modified versions, and reading/analyzing its code by AI agents. Therefore:
 >
-> - нет копий исходников upstream, бинарников, patched-файлов, `.ag_backup`, ключей и логов с токенами;
-> - всё описано своими словами, со ссылкой на original repo, а не цитированием;
-> - если вы публикуете это на GitHub, **сначала решите для себя юридический вопрос**: считаете ли вы этот гайд производной работой. При сомнении запросите разрешение у автора upstream.
+> - no copies of upstream sources, binaries, patched files, `.ag_backup`, keys, or logs with tokens are included;
+> - everything is described in our own words, with a link to the original repo rather than quoting it;
+> - if you publish this on GitHub, **first decide the legal question for yourself**: whether you consider this guide a derivative work. If in doubt, ask the upstream author for permission.
 
-## Что тут есть
+## What's here
 
 ```
 Antigravity-unlocker/
-├── README.md                 <- этот файл
-├── NOTICE.md                 <- атрибуция и предупреждение про upstream-лицензию
-├── LICENSE                   <- CC BY-SA 4.0: единая лицензия всего репозитория
+├── README.md / README-RUS.md         <- this file (English / Russian)
+├── NOTICE.md / NOTICE-RUS.md         <- attribution and upstream license warning
+├── LICENSE                           <- CC BY-SA 4.0: single license for the whole repository
 ├── .gitignore
 ├── docs/
-│   ├── 00-FROM-PATCH-TO-DNS.md   <- очень подробный хронологический разбор «что и зачем делалось»
-│   ├── 01-PROXY-MODE.md          <- запасной режим через AG_LS_PROXY
-│   ├── 02-DNS-MODE.md            <- рабочий DNS-режим (финальный)
-│   ├── 03-VERIFY.md              <- команды проверки и ожидаемые результаты
-│   ├── 04-REVERT.md              <- откат
-│   ├── 05-TROUBLESHOOTING.md
-│   ├── 06-PUBLISHING.md         <- чек-лист перед GitHub push
-│   └── 10-WINDOWS-NOTES.md
+│   ├── 00-FROM-PATCH-TO-DNS.md / 00-FROM-PATCH-TO-DNS-RUS.md   <- very detailed chronological breakdown of "what was done and why"
+│   ├── 01-PROXY-MODE.md / 01-PROXY-MODE-RUS.md                 <- fallback mode via AG_LS_PROXY
+│   ├── 02-DNS-MODE.md / 02-DNS-MODE-RUS.md                     <- working DNS mode (final)
+│   ├── 03-VERIFY.md / 03-VERIFY-RUS.md                         <- verification commands and expected results
+│   ├── 04-REVERT.md / 04-REVERT-RUS.md                         <- revert
+│   ├── 05-TROUBLESHOOTING.md / 05-TROUBLESHOOTING-RUS.md
+│   ├── 06-PUBLISHING.md / 06-PUBLISHING-RUS.md                 <- checklist before GitHub push
+│   └── 10-WINDOWS-NOTES.md / 10-WINDOWS-NOTES-RUS.md
 ├── Linux/
-│   ├── README.md
+│   ├── README.md / README-RUS.md
 │   ├── scripts/*.sh
 │   └── assets/…
 └── Windows/
-    ├── README.md
+    ├── README.md / README-RUS.md
     ├── scripts/*.bat
     └── assets/…
 ```
 
-## Лицензия репозитория
+## Repository license
 
-Весь репозиторий — документация, `.sh`, `.bat`, примеры и скриншоты — распространяется по единой лицензии **CC BY-SA 4.0** (`LICENSE`).
+The entire repository — documentation, `.sh`, `.bat`, examples, and screenshots — is distributed under a single **CC BY-SA 4.0** license (`LICENSE`).
 
-- Разрешены использование, модификация и распространение, в том числе коммерческое.
-- Обязательно указание авторства (`© 2026 ext512`) и ссылка на лицензию.
-- Производные материалы должны распространяться под этой же или совместимой лицензией.
+- Use, modification, and redistribution are permitted, including commercial use.
+- Attribution (`© 2026 ext512`) and a link to the license are required.
+- Derivative material must be distributed under the same or a compatible license.
 
-Upstream-код и бинарники **не включаются**: на них действует собственная лицензия с запретом производных и публикации модификаций. Ссылка на upstream — можно, копирование — нет.
+Upstream code and binaries are **not included**: they are covered by their own license, which prohibits derivative works and publication of modifications. Linking to upstream is fine; copying is not.
 
-## Быстрый старт
+## Quick start
 
-1. Прочитайте [`docs/00-FROM-PATCH-TO-DNS.md`](docs/00-FROM-PATCH-TO-DNS.md) — там полная история команд, выводов и решений.
-2. Для Linux: [`Linux/README.md`](Linux/README.md), затем `Linux/scripts/00-backup-stock.sh` → `01-build-patcher.sh` → `02-restore-and-patch.sh` → `04-dns-mode.sh` → `06-verify.sh`.
-3. Для Windows: [`Windows/README.md`](Windows/README.md). Windows-часть описана по исходникам upstream и **не проверялась в этом сеансе**.
+1. Read [`docs/00-FROM-PATCH-TO-DNS.md`](docs/00-FROM-PATCH-TO-DNS.md) — it has the full history of commands, output, and decisions.
+2. For Linux: [`Linux/README.md`](Linux/README.md), then `Linux/scripts/00-backup-stock.sh` → `01-build-patcher.sh` → `02-restore-and-patch.sh` → `04-dns-mode.sh` → `06-verify.sh`.
+3. For Windows: [`Windows/README.md`](Windows/README.md). The Windows part is based on upstream sources and **was not tested in this session**.
 
-## Дисклеймер
+## Disclaimer
 
-Использование patcher'ов и DNS-подмен может нарушать условия использования сервиса и привести к блокировке аккаунта. Автор гайда не гарантирует работу после обновлений Antigravity и не несёт ответственности за последствия. Действуйте на свой страх и риск, делайте бэкапы.
+Using patchers and DNS substitutions may violate the service's terms of use and lead to an account ban. The guide's author does not guarantee operation after Antigravity updates and is not responsible for the consequences. Act at your own risk and make backups.

@@ -1,39 +1,39 @@
-# NOTICE / атрибуция
+# NOTICE / attribution
 
-Этот гайд основан на наблюдениях за локальной установкой Antigravity и публичным репозиторием:
+This guide is based on observations of a local Antigravity installation and the public repository:
 
 - Upstream: <https://github.com/confeden/Antigravity>
-- Коммит, который изучался: `836fe24cf1e78147229b6b28d6eff44d354ae806` (2.35.0, 2026-11-24)
-- Локальные версии: Antigravity Desktop `2.33.0`, `language_server` размером `224658120` байт.
+- Commit studied: `836fe24cf1e78147229b6b28d6eff44d354ae806` (2.35.0, 2026-11-24)
+- Local versions: Antigravity Desktop `2.33.0`, `language_server` of `224658120` bytes.
 
-## Что НЕ включено в этот репозиторий
+## What is NOT included in this repository
 
-- исходные файлы upstream (`src/`, `build.rs`, `Cargo.toml`, `LICENSE` и т.д.);
-- собрательный бинарник `ag_unlocker` / `ag_proxy`;
-- пропатченный `language_server` и его бэкапы;
-- ключ из `~/.local/share/agunlocker/settings.json`, CSRF-токены, host_bridge_token;
-- логи с реальными токенами/именами пользователя.
+- upstream source files (`src/`, `build.rs`, `Cargo.toml`, `LICENSE`, etc.);
+- the built `ag_unlocker` / `ag_proxy` binaries;
+- the patched `language_server` and its backups;
+- the key from `~/.local/share/agunlocker/settings.json`, CSRF tokens, host_bridge_token;
+- logs with real tokens/user names.
 
-Все команды в документации используют заглушки `<KEY>`, `<APP_PATH>`, `<TOKEN>` и т.п.
+All commands in the documentation use placeholders such as `<KEY>`, `<APP_PATH>`, `<TOKEN>`, etc.
 
-## Лицензия этого репозитория
+## License of this repository
 
-Все материалы репозитория лицензированы по **CC BY-SA 4.0** (`LICENSE`). Автор: `ext512`. При переиспользовании сохраняйте атрибуцию и ту же лицензию у производных работ.
+All repository materials are licensed under **CC BY-SA 4.0** (`LICENSE`). Author: `ext512`. When reusing, preserve the attribution and keep the same license for derivative works.
 
-## Лицензия upstream
+## Upstream license
 
-Upstream использует собственную нестандартную лицензию, а не OSI-лицензию. Ключевые ограничения (пересказ, не цитата):
+Upstream uses its own non-standard license, not an OSI license. Key restrictions (paraphrased, not quoted):
 
-- только личное некоммерческое использование;
-- запрещены модификации, reverse engineering и производные работы без письменного согласия автора;
-- запрещён публичный хостинг модифицированных версий;
-- текст и код не должны использоваться для обучения ML-моделей.
+- personal, non-commercial use only;
+- modifications, reverse engineering, and derivative works are prohibited without the author's written consent;
+- public hosting of modified versions is prohibited;
+- the text and code must not be used to train ML models.
 
-Полный текст — в файле `LICENSE` upstream-репозитория. Мы намеренно не копируем его сюда.
+The full text is in the `LICENSE` file of the upstream repository. We deliberately do not copy it here.
 
-## Если вы публикуете на GitHub
+## If you publish on GitHub
 
-- Не добавляйте в репозиторий бинарники, ключи, `.ag_backup`, `*.log`, `settings.json` с реальным `license_key`.
-- Не копируйте куски upstream `README.md` / `src/*` дословно.
-- Укажите в описании репозитория: «Unofficial guide, not affiliated with the upstream author».
-- При сомнении насчёт производной работы — напишите автору upstream и получите разрешение.
+- Do not add binaries, keys, `.ag_backup`, `*.log`, or `settings.json` with a real `license_key` to the repository.
+- Do not copy passages of the upstream `README.md` / `src/*` verbatim.
+- State in the repository description: "Unofficial guide, not affiliated with the upstream author".
+- If in doubt about derivative work, write to the upstream author and get permission.

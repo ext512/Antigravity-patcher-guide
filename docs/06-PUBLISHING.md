@@ -1,31 +1,31 @@
-# 06 — Перед публикацией на GitHub
+# 06 — Before publishing on GitHub
 
-## Чек-лист
+## Checklist
 
-1. Убедитесь, что в корне лежит `LICENSE` с **CC BY-SA 4.0** — это единая лицензия всего репозитория.
-2. Убедитесь, что в репозитории нет:
+1. Make sure that `LICENSE` with **CC BY-SA 4.0** is at the root — it is the single license for the whole repository.
+2. Make sure the repository does not contain:
    - `ag_unlocker`, `ag_proxy`, `language_server`, `*.exe`, `*.bak`, `*.agtmp`;
-   - реального `license_key` из `settings.json`;
-   - `csrf_token`, `host_bridge_token`, токенов из cmdline;
-   - логов с IP/токенами.
-3. Не копируйте дословно `README.md` / `src/*` / `LICENSE` upstream. Ссылка — можно, копия — нет.
-4. В описании репозитория укажите:
+   - a real `license_key` from `settings.json`;
+   - `csrf_token`, `host_bridge_token`, tokens from cmdline;
+   - logs with IPs/tokens.
+3. Do not copy the upstream `README.md` / `src/*` / `LICENSE` verbatim. A link is fine, a copy is not.
+4. State in the repository description:
    `Unofficial guide. Not affiliated with the upstream Antigravity Unlocker author.`
-5. Лицензия уже выбрана: **CC BY-SA 4.0** (`LICENSE`) для всего репозитория. отдельные файлы лицензий не нужны.
+5. The license is already chosen: **CC BY-SA 4.0** (`LICENSE`) for the whole repository. Separate licenses for individual files are not needed.
 
-## Пример first commit
+## Example first commit
 
 ```bash
 cd /home/main/Downloads/Antigravity-unlocker
 git init
 git add .
-git status --short     # проверьте, что нет бинарников и ключей
+git status --short     # make sure no binaries or keys are present
 git commit -m "docs: add Linux/Windows guide from patch to DNS"
 git branch -M main
 git remote add origin https://github.com/ext512/Antigravity-patcher-guide.git
 git push -u origin main
 ```
 
-## Важное предупреждение
+## Important warning
 
-Upstream-лицензия запрещает публичный хостинг модифицированных версий и производных работ. Этот репозиторий — описание действий и оригинальные сценарии, а не форк upstream. Если вы считаете, что публикация гайда попадает под ограничение, получите письменное разрешение автора перед public push.
+The upstream license prohibits public hosting of modified versions and derivative works. This repository is a description of actions and original scripts, not an upstream fork. If you believe that publishing the guide falls under that restriction, get the author's written permission before a public push.
