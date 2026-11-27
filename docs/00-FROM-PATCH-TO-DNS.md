@@ -457,3 +457,11 @@ race www.google.com heard [свой DNS]
 ## 10. Revert
 
 The full order is in [`04-REVERT.md`](04-REVERT.md). Briefly: restore the `resolv.conf` and `settings.json` backups, stop `--dns-forwarder`, bring `ag-unlocker-proxy` back up, restore the wrapper/desktop file, and use `--unpatch-root` if needed.
+
+---
+
+## 11. Postscript: Variant C became the working setup
+
+After this report was written, both relays degraded: the local CONNECT relay timed out and every geohide/dns-ai substituted IP used by the DNS relay became unreachable. `agy --log-file` showed that the **direct** connection with the patched binary worked (`fetchAvailableModels`, no TLS errors), while the same CLI forced through `AG_LS_PROXY=http://127.0.0.1:53129` failed with `TLS handshake timeout`.
+
+The final setup therefore keeps the patch but removes the broken proxy: only the three gate hostnames are pinned in `/etc/hosts` to a working dns-ai serial-9 address (`31.58.216.201`), both Antigravity and `agy` use wrappers that unset proxy variables, the relay is stopped with auto-restart disabled, and global DNS stays on `1.1.1.1`/`8.8.8.8`. See [`07-DIRECT-HOSTS-MODE.md`](07-DIRECT-HOSTS-MODE.md) for the current procedure and [`09-agy-debug.sh`](../Linux/scripts/09-agy-debug.sh) for CLI diagnostics. Variants A and B are kept above because they worked earlier and may work again if upstream addresses change.

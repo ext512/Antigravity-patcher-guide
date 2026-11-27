@@ -21,7 +21,8 @@ Antigravity-unlocker/
 ├── docs/
 │   ├── 00-FROM-PATCH-TO-DNS.md / 00-FROM-PATCH-TO-DNS-RUS.md   <- очень подробный хронологический разбор «что и зачем делалось»
 │   ├── 01-PROXY-MODE.md / 01-PROXY-MODE-RUS.md                 <- запасной режим через AG_LS_PROXY
-│   ├── 02-DNS-MODE.md / 02-DNS-MODE-RUS.md                     <- рабочий DNS-режим (финальный)
+│   ├── 02-DNS-MODE.md / 02-DNS-MODE-RUS.md                     <- Вариант B: локальный DNS-релей
+│   ├── 07-DIRECT-HOSTS-MODE.md / 07-DIRECT-HOSTS-MODE-RUS.md   <- Вариант C: текущий рабочий режим «напрямую + hosts»
 │   ├── 03-VERIFY.md / 03-VERIFY-RUS.md                         <- команды проверки и ожидаемые результаты
 │   ├── 04-REVERT.md / 04-REVERT-RUS.md                         <- откат
 │   ├── 05-TROUBLESHOOTING.md / 05-TROUBLESHOOTING-RUS.md
@@ -50,7 +51,7 @@ Upstream-код и бинарники **не включаются**: на них
 ## Быстрый старт
 
 1. Прочитайте [`docs/00-FROM-PATCH-TO-DNS-RUS.md`](docs/00-FROM-PATCH-TO-DNS-RUS.md) — там полная история команд, выводов и решений.
-2. Для Linux: [`Linux/README-RUS.md`](Linux/README-RUS.md), затем `Linux/scripts/00-backup-stock.sh` → `01-build-patcher.sh` → `02-restore-and-patch.sh` → `04-dns-mode.sh` → `06-verify.sh`.
+2. Для Linux: [`Linux/README-RUS.md`](Linux/README-RUS.md), затем `00-backup-stock.sh` → `01-build-patcher.sh` → `02-restore-and-patch.sh`, дальше выберите способ: `03-proxy-mode.sh` (**Вариант A**), `04-dns-mode.sh` (**Вариант B**) или `08-direct-hosts-mode.sh` (**Вариант C, сейчас работает**). Завершите `05-restart-antigravity.sh` → `06-verify.sh`. Для отладки CLI используйте `09-agy-debug.sh`.
 3. Для Windows: [`Windows/README-RUS.md`](Windows/README-RUS.md). Windows-часть описана по исходникам upstream и **не проверялась в этом сеансе**.
 
 ## Дисклеймер

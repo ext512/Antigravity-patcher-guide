@@ -58,3 +58,37 @@ cp -a ~/.local/share/agunlocker/settings.json ~/ag-guide-backups/settings.json
 sudo -n cp -a /opt/Antigravity/resources/bin/language_server \
    /opt/Antigravity/resources/bin/language_server.bak
 ```
+
+## Откат Варианта C (напрямую + hosts)
+
+Вариант C меняет только `/etc/hosts`, два wrapper'а, строку `Exec=` в desktop-файле и состояние службы релея. Чтобы откатить:
+
+```bash
+sudo -n cp -a /etc/hosts.before-direct-<timestamp> /etc/hosts
+rm -f ~/.local/bin/agy
+# восстановите ~/.local/bin/antigravity-proxy из ассета Варианта A или B
+# восстановите ~/.local/share/applications/antigravity.desktop из .before-direct-*
+# верните restart = true в ~/.config/dinit.d/ag-unlocker-proxy, reload/start службы
+```
+
+Если бэкапа нет, удалите только управляемый блок:
+
+```bash
+sudo -n python3 - <<'PY'
+start = "# >>> antigravity-gate-direct >>>"
+end = "# <<< antigravity-gate-direct <<<"
+path = "/etc/hosts"
+lines = open(path, encoding="utf-8").read().splitlines()
+out, skip = [], False
+for line in lines:
+    if line.strip() == start:
+        skip = True
+        continue
+    if line.strip() == end:
+        skip = False
+        continue
+    if not skip:
+        out.append(line)
+open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+PY
+```

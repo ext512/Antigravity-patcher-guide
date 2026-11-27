@@ -21,7 +21,8 @@ Antigravity-unlocker/
 ├── docs/
 │   ├── 00-FROM-PATCH-TO-DNS.md / 00-FROM-PATCH-TO-DNS-RUS.md   <- very detailed chronological breakdown of "what was done and why"
 │   ├── 01-PROXY-MODE.md / 01-PROXY-MODE-RUS.md                 <- fallback mode via AG_LS_PROXY
-│   ├── 02-DNS-MODE.md / 02-DNS-MODE-RUS.md                     <- working DNS mode (final)
+│   ├── 02-DNS-MODE.md / 02-DNS-MODE-RUS.md                     <- Variant B: local DNS relay
+│   ├── 07-DIRECT-HOSTS-MODE.md / 07-DIRECT-HOSTS-MODE-RUS.md   <- Variant C: current working direct + hosts mode
 │   ├── 03-VERIFY.md / 03-VERIFY-RUS.md                         <- verification commands and expected results
 │   ├── 04-REVERT.md / 04-REVERT-RUS.md                         <- revert
 │   ├── 05-TROUBLESHOOTING.md / 05-TROUBLESHOOTING-RUS.md
@@ -50,7 +51,7 @@ Upstream code and binaries are **not included**: they are covered by their own l
 ## Quick start
 
 1. Read [`docs/00-FROM-PATCH-TO-DNS.md`](docs/00-FROM-PATCH-TO-DNS.md) — it has the full history of commands, output, and decisions.
-2. For Linux: [`Linux/README.md`](Linux/README.md), then `Linux/scripts/00-backup-stock.sh` → `01-build-patcher.sh` → `02-restore-and-patch.sh` → `04-dns-mode.sh` → `06-verify.sh`.
+2. For Linux: [`Linux/README.md`](Linux/README.md), then `00-backup-stock.sh` → `01-build-patcher.sh` → `02-restore-and-patch.sh`, then choose a route: `03-proxy-mode.sh` (**Variant A**), `04-dns-mode.sh` (**Variant B**), or `08-direct-hosts-mode.sh` (**Variant C, currently working**). Finish with `05-restart-antigravity.sh` → `06-verify.sh`. For CLI diagnostics use `09-agy-debug.sh`.
 3. For Windows: [`Windows/README.md`](Windows/README.md). The Windows part is based on upstream sources and **was not tested in this session**.
 
 ## Disclaimer

@@ -58,3 +58,37 @@ cp -a ~/.local/share/agunlocker/settings.json ~/ag-guide-backups/settings.json
 sudo -n cp -a /opt/Antigravity/resources/bin/language_server \
    /opt/Antigravity/resources/bin/language_server.bak
 ```
+
+## Reverting Variant C (direct + hosts)
+
+Variant C only changes `/etc/hosts`, two wrappers, the desktop `Exec=` line, and the relay service state. To undo it:
+
+```bash
+sudo -n cp -a /etc/hosts.before-direct-<timestamp> /etc/hosts
+rm -f ~/.local/bin/agy
+# restore ~/.local/bin/antigravity-proxy from the asset for Variant A or B
+# restore ~/.local/share/applications/antigravity.desktop from its .before-direct-* backup
+# set restart = true in ~/.config/dinit.d/ag-unlocker-proxy, reload/start the service
+```
+
+Remove only the managed block if you do not have a backup:
+
+```bash
+sudo -n python3 - <<'PY'
+start = "# >>> antigravity-gate-direct >>>"
+end = "# <<< antigravity-gate-direct <<<"
+path = "/etc/hosts"
+lines = open(path, encoding="utf-8").read().splitlines()
+out, skip = [], False
+for line in lines:
+    if line.strip() == start:
+        skip = True
+        continue
+    if line.strip() == end:
+        skip = False
+        continue
+    if not skip:
+        out.append(line)
+open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+PY
+```
